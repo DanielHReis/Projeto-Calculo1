@@ -49,7 +49,10 @@ export default function HistoryPage({ refresh }) {
                   <td>{it.result?.q_star}</td>
                   <td>{it.result?.tc_star}</td>
                   <td>{new Date(it.created_at).toLocaleString()}</td>
-                  <td><button className="btn danger" onClick={() => remove(it.id)}>Excluir</button></td>
+                  <td>
+                    <a href={`/api/scenarios/${it.id}/export`} className="btn" style={{ marginRight: 6, textDecoration: "none", display: "inline-block" }}>Exportar</a>
+                    <button className="btn danger" onClick={() => remove(it.id)}>Excluir</button>
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -57,11 +57,13 @@ add_bullet_slide("Arquitetura do sistema", [
 ])
 
 add_bullet_slide("Demonstracao", [
-    "Aba 'Otimizar': informar D, S, H -> calcular q* e TC*.",
+    "Aba 'Otimizar': informar D, S, H (e q atual opcional) -> calcular q* e TC*.",
     "Grafico TC(q) com ponto otimo destacado.",
+    "Comparacao com politica atual (ganho).",
+    "Analise de fronteira.",
     "Tabela de sensibilidade.",
     "Aba 'Ajustar demanda': upload de CSV.",
-    "Aba 'Historico': cenarios salvos.",
+    "Aba 'Historico': cenarios salvos e export CSV.",
 ])
 
 add_bullet_slide("Testes", [

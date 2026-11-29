@@ -10,6 +10,7 @@ class OptimizeRequest(BaseModel):
     S: float = Field(..., gt=0, description="Custo de pedido (R$/pedido)")
     H: float = Field(..., gt=0, description="Custo de manutencao (R$/unid./periodo)")
     eps: float = Field(0.05, ge=0, le=0.5)
+    q_atual: Optional[float] = Field(None, gt=0, description="Quantidade atual praticada (opcional)")
 
 
 class ScenarioCreate(BaseModel):

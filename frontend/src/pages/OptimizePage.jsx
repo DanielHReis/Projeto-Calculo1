@@ -8,6 +8,7 @@ export default function OptimizePage({ onSaved }) {
   const [D, setD] = useState(1000);
   const [S, setS] = useState(50);
   const [H, setH] = useState(2);
+  const [qAtual, setQAtual] = useState("");
   const [name, setName] = useState("Cenario 1");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -16,7 +17,7 @@ export default function OptimizePage({ onSaved }) {
   const optimize = async () => {
     setError("");
     try {
-      const r = await axios.post(`${API}/optimize`, { D: +D, S: +S, H: +H, eps: 0.05 });
+      const r = await axios.post(`${API}/optimize`, { D: +D, S: +S, H: +H, eps: 0.05, q_atual: qAtual ? +qAtual : null });
       setResult(r.data);
     } catch (e) {
       setError(e.response?.data?.detail || e.message);
@@ -62,6 +63,10 @@ export default function OptimizePage({ onSaved }) {
           <div className="field">
             <label>Custo de manutencao H (R$/unid./periodo)</label>
             <input type="number" value={H} onChange={(e) => setH(e.target.value)} />
+          </div>
+          <div className="field">
+            <label>Quantidade atual praticada (opcional)</label>
+            <input type="number" value={qAtual} onChange={(e) => setQAtual(e.target.value)} placeholder="ex.: 200" />
           </div>
         </div>
         <div style={{ marginTop: 12 }}>
@@ -111,6 +116,33 @@ export default function OptimizePage({ onSaved }) {
               <strong>TC''(q):</strong> <span className="mono">{result.derivative_second}</span><br />
               <strong>Ponto critico:</strong> <span className="mono">{result.critical_point}</span>
             </p>
+          </div>
+
+          {result.ganho && (
+            <div className="card result">
+              <h3>Comparacao com politica atual</h3>
+              <table>
+                <tbody>
+                  <tr><td>Quantidade atual</td><td>{result.ganho.q_atual}</td></tr>
+                  <tr><td>Custo atual (TC)</td><td>R$ {result.ganho.tc_atual}</td></tr>
+                  <tr><td>Custo otimo (TC*)</td><td>R$ {result.tc_star}</td></tr>
+                  <tr><td>Ganho absoluto</td><td>R$ {result.ganho.ganho_abs}</td></tr>
+                  <tr><td>Ganho percentual</td><td>{result.ganho.ganho_pct}%</td></tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="card">
+            <h3>Analise de fronteira</h3>
+            <table>
+              <thead><tr><th>Limite</th><th>TC</th><th>Motivo</th></tr></thead>
+              <tbody>
+                {result.fronteira.map((f, i) => (
+                  <tr key={i}><td>{f.limite}</td><td>{f.TC}</td><td>{f.motivo}</td></tr>
+                ))}
+              </tbody>
+            </table>
           </div>
 
           <div className="card">

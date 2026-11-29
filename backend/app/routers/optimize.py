@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api", tags=["optimize"])
 @router.post("/optimize")
 def optimize_endpoint(req: OptimizeRequest):
     try:
-        res = optimize(req.D, req.S, req.H, req.eps)
+        res = optimize(req.D, req.S, req.H, req.eps, req.q_atual)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return JSONResponse(content=to_dict(res))

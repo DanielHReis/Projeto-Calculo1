@@ -6,6 +6,7 @@ import json
 from typing import List
 
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
+from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 
 from ..db import get_session, Scenario, SalesData, init_db
@@ -95,6 +96,33 @@ def delete_scenario(sid: int):
         db.delete(sc)
         db.commit()
     return {"deleted": True, "id": sid}
+
+
+@router.get("/scenarios/{sid}/export")
+def export_scenario(sid: int):
+    with get_session() as db:
+        sc = db.get(Scenario, sid)
+        if not sc:
+            raise HTTPException(status_code=404, detail="Cenario nao encontrado")
+        res = json.loads(sc.result_json) if sc.result_json else {}
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["campo", "valor"])
+        w.writerow(["id", sc.id])
+        w.writerow(["nome", sc.name])
+        w.writerow(["D", sc.D])
+        w.writerow(["S", sc.S])
+        w.writerow(["H", sc.H])
+        w.writerow(["q*", res.get("q_star")])
+        w.writerow(["TC*", res.get("tc_star")])
+        w.writerow(["classificacao", res.get("classification")])
+        w.writerow(["criado_em", sc.created_at.isoformat()])
+        buf.seek(0)
+        return StreamingResponse(
+            iter([buf.getvalue()]),
+            media_type="text/csv",
+            headers={"Content-Disposition": f"attachment; filename=cenario_{sid}.csv"},
+        )
 
 
 @router.post("/fit-demand", response_model=SalesUploadResult)
