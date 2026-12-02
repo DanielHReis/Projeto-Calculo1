@@ -16,17 +16,21 @@ export default function OptimizePage({ onSaved }) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const optimize = async () => {
     setError("");
     setSaved(false);
+    setLoading(true);
     try {
-      const payload = { D: +D, S: +S, H: +H, eps: 0.05, q_atual: qAtual ? +qAtual : null };
+      const payload = { D: +D, S: +S, H: +H, q_atual: qAtual ? +qAtual : null };
       const r = await axios.post(`${API}/optimize`, payload);
       setResult(r.data);
       setUsed({ D: payload.D, S: payload.S, H: payload.H });
     } catch (e) {
       setError(e.response?.data?.detail || e.message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -46,21 +50,20 @@ export default function OptimizePage({ onSaved }) {
     }
   };
 
-  // build chart data around q* using the parameters of the current result
+  // curva TC(q) em torno do lote otimo, calculada com os parametros do resultado
+  const tcOf = (q) => (used.D / q) * used.S + (q / 2) * used.H;
   const chartData =
     result && used
       ? Array.from({ length: 41 }, (_, i) => {
-          const factor = 0.4 + i * 0.04; // 0.4..2.0
-          const q = result.q_star * factor;
-          const tc = (used.D / q) * used.S + (q / 2) * used.H;
-          return { q: +q.toFixed(2), tc: +tc.toFixed(2) };
+          const q = result.q_star * (0.4 + i * 0.04); // fator 0.4..2.0
+          return { q: +q.toFixed(2), tc: +tcOf(q).toFixed(2) };
         })
       : [];
 
   // ponto do grafico correspondente a q* (mesmo arredondamento dos dados)
   const optimalPoint =
-    result && chartData.length
-      ? chartData.find((d) => d.q === +result.q_star.toFixed(2)) || null
+    result && used
+      ? { q: +result.q_star.toFixed(2), tc: +tcOf(result.q_star).toFixed(2) }
       : null;
 
   return (
@@ -86,7 +89,9 @@ export default function OptimizePage({ onSaved }) {
           </div>
         </div>
         <div style={{ marginTop: 12 }}>
-          <button className="btn" onClick={optimize}>Calcular otimo</button>
+          <button className="btn" onClick={optimize} disabled={loading}>
+            {loading ? "Calculando..." : "Calcular otimo"}
+          </button>
         </div>
         {error && <div className="error">{error}</div>}
       </div>
@@ -96,8 +101,8 @@ export default function OptimizePage({ onSaved }) {
           <div className="card result">
             <h3>Resultado</h3>
             <div>
-              <span className="kpi"><span className="label">q* (quantidade otima)</span><br /><span className="value">{result.q_star}</span></span>
-              <span className="kpi"><span className="label">TC* (custo minimo)</span><br /><span className="value">R$ {result.tc_star}</span></span>
+              <span className="kpi"><span className="label">q* (quantidade otima)</span><br /><span className="value">{result.q_star.toFixed(2)}</span></span>
+              <span className="kpi"><span className="label">TC* (custo minimo)</span><br /><span className="value">R$ {result.tc_star.toFixed(2)}</span></span>
               <span className="kpi"><span className="label">Classificacao</span><br /><span className="value" style={{ fontSize: 14 }}>{result.classification}</span></span>
             </div>
             <p style={{ marginTop: 12, fontSize: 13 }}>
@@ -141,11 +146,11 @@ export default function OptimizePage({ onSaved }) {
               <h3>Comparacao com politica atual</h3>
               <table>
                 <tbody>
-                  <tr><td>Quantidade atual</td><td>{result.ganho.q_atual}</td></tr>
-                  <tr><td>Custo atual (TC)</td><td>R$ {result.ganho.tc_atual}</td></tr>
-                  <tr><td>Custo otimo (TC*)</td><td>R$ {result.tc_star}</td></tr>
-                  <tr><td>Ganho absoluto</td><td>R$ {result.ganho.ganho_abs}</td></tr>
-                  <tr><td>Ganho percentual</td><td>{result.ganho.ganho_pct}%</td></tr>
+                  <tr><td>Quantidade atual</td><td>{result.ganho.q_atual.toFixed(2)}</td></tr>
+                  <tr><td>Custo atual (TC)</td><td>R$ {result.ganho.tc_atual.toFixed(2)}</td></tr>
+                  <tr><td>Custo otimo (TC*)</td><td>R$ {result.tc_star.toFixed(2)}</td></tr>
+                  <tr><td>Ganho absoluto</td><td>R$ {result.ganho.ganho_abs.toFixed(2)}</td></tr>
+                  <tr><td>Ganho percentual</td><td>{result.ganho.ganho_pct.toFixed(2)}%</td></tr>
                 </tbody>
               </table>
             </div>

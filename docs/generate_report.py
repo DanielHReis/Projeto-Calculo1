@@ -5,7 +5,6 @@ import statistics
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import numpy as np
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -61,8 +60,9 @@ def tc_of(q, d=D, s=S, h=H):
     return (d / q) * s + (q / 2) * h
 
 
-qs = np.linspace(q_star * 0.3, q_star * 2.0, 200)
-tcs = (D / qs) * S + (qs / 2) * H
+# Curva TC(q) de 0.3*q* ate 2*q* (200 pontos), sem dependencias externas
+qs = [q_star * (0.3 + 1.7 * i / 199) for i in range(200)]
+tcs = [tc_of(q) for q in qs]
 fig, ax = plt.subplots(figsize=(6, 3.5))
 ax.plot(qs, tcs, color="#1e3a8a", linewidth=2, label="TC(q)")
 ax.scatter([q_star], [tc_star], color="#dc2626", zorder=5, label=("q*=%.1f, TC*=%.1f" % (q_star, tc_star)).replace(".", ","))
@@ -301,7 +301,7 @@ tbl2.setStyle(TableStyle([
 story.append(tbl2)
 story.append(Spacer(1, 8))
 story.append(Paragraph(
-    f"A politica atual praticada e o pedido mensal fixo de {q_mensal} unidades (arredondamento da demanda media): "
+    f"A politica atual praticada e o pedido mensal fixo de {q_mensal} unidades (valor fixo proximo da demanda media): "
     f"custa R$ {br(tc_mensal)} por mes contra R$ {br(tc_star)} do lote otimo, ou seja, economia de "
     f"R$ {br(tc_mensal - tc_star)} por mes ({br((tc_mensal - tc_star) / tc_mensal * 100)}% = "
     f"R$ {br((tc_mensal - tc_star) * 12)} por ano). <b>A meta da persona (reducao de pelo menos 10%) e atingida "
@@ -476,11 +476,11 @@ for line in [
 
 story.append(Paragraph("Anexo D - Exemplo de requisicao e resposta (API)", h1))
 story.append(Paragraph("Requisicao: POST /api/optimize", h2))
-story.append(Paragraph('{"D":153.75, "S":50, "H":2, "eps":0.05, "q_atual":150}', code))
+story.append(Paragraph('{"D":153.75, "S":50, "H":2, "q_atual":150}', code))
 story.append(Paragraph("Resposta (resumo):", h2))
-story.append(Paragraph('{"q_star":87.678675, "tc_star":175.357349,', code))
+story.append(Paragraph('{"q_star":87.67839, "tc_star":175.356779,', code))
 story.append(Paragraph('"classification":"minimo local (e global, por convexidade)",', code))
-story.append(Paragraph('"ganho":{"q_atual":150.0,"tc_atual":201.250333,"ganho_abs":25.8930,"ganho_pct":12.87}}', code))
+story.append(Paragraph('"ganho":{"q_atual":150.0,"tc_atual":201.25,"ganho_abs":25.8932,"ganho_pct":12.87}}', code))
 
 story.append(Paragraph("Anexo E - Resumo dos testes", h1))
 for t in [

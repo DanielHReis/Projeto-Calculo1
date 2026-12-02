@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, asdict, field
+import statistics
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
-import numpy as np
 import sympy as sp
 
 
@@ -38,7 +38,7 @@ def _validate(D, S, H):
         raise ValueError("H (custo de manutencao) deve ser > 0")
 
 
-def optimize(D, S, H, eps=0.05, q_atual=None):
+def optimize(D, S, H, q_atual=None):
     _validate(D, S, H)
 
     q = sp.symbols("q", positive=True)
@@ -46,8 +46,8 @@ def optimize(D, S, H, eps=0.05, q_atual=None):
     d1 = sp.diff(TC, q)
     d2 = sp.diff(TC, q, 2)
     crit = sp.solve(sp.Eq(d1, 0), q)
-    crit_pos = next((c for c in crit if c.is_positive), None)
-    q_star_sym = crit_pos if crit_pos is not None else sp.sqrt(2 * D * S / H)
+    # Com D, S, H > 0 existe sempre uma unica raiz positiva: q* = sqrt(2*D*S/H)
+    q_star_sym = next(c for c in crit if c.is_positive)
     q_star = float(q_star_sym.evalf())
     tc_star = float(TC.subs(q, q_star_sym).evalf())
 
@@ -70,16 +70,6 @@ def optimize(D, S, H, eps=0.05, q_atual=None):
             "delta_tc_pct": round((float(tc) - tc_star) / tc_star * 100, 2),
         })
 
-    q_eps = q_star * (1 + eps)
-    tc_eps = (D / q_eps) * S + (q_eps / 2) * H
-    sens.append({
-        "q": round(q_eps, 4),
-        "factor": 1 + eps,
-        "tc": round(float(tc_eps), 4),
-        "delta_tc_pct": round((float(tc_eps) - tc_star) / tc_star * 100, 2),
-        "note": f"sensibilidade a +{int(eps*100)}% em q",
-    })
-
     ganho = None
     if q_atual is not None and q_atual > 0:
         tc_atual = (D / q_atual) * S + (q_atual / 2) * H
@@ -87,7 +77,7 @@ def optimize(D, S, H, eps=0.05, q_atual=None):
             "q_atual": round(float(q_atual), 4),
             "tc_atual": round(float(tc_atual), 4),
             "ganho_abs": round(float(tc_atual) - tc_star, 4),
-            "ganho_pct": round((float(tc_atual) - tc_star) / float(tc_atual) * 100, 2) if tc_atual else 0.0,
+            "ganho_pct": round((float(tc_atual) - tc_star) / float(tc_atual) * 100, 2),
         }
 
     fronteira = [
@@ -129,19 +119,20 @@ def optimize(D, S, H, eps=0.05, q_atual=None):
     )
 
 
-def fit_demand(prices_or_qty):
-    arr = np.asarray(prices_or_qty, dtype=float)
-    if arr.size == 0:
+def fit_demand(quantities):
+    """Estatisticas descritivas de um historico de vendas (lista de numeros)."""
+    values = [float(v) for v in quantities]
+    if not values:
         raise ValueError("lista vazia")
-    if np.any(arr < 0):
+    if any(v < 0 for v in values):
         raise ValueError("quantidades nao podem ser negativas")
     return {
-        "n": int(arr.size),
-        "D_mean": float(np.mean(arr)),
-        "D_median": float(np.median(arr)),
-        "D_std": float(np.std(arr, ddof=1)) if arr.size > 1 else 0.0,
-        "D_min": float(np.min(arr)),
-        "D_max": float(np.max(arr)),
+        "n": len(values),
+        "D_mean": statistics.mean(values),
+        "D_median": statistics.median(values),
+        "D_std": statistics.stdev(values) if len(values) > 1 else 0.0,
+        "D_min": min(values),
+        "D_max": max(values),
     }
 
 
@@ -152,7 +143,3 @@ def eoq_with_production(D, S, H, P):
     q = math.sqrt(2 * D * S / (H * (1 - D / P)))
     tc = (D / q) * S + (q / 2) * H * (1 - D / P)
     return {"model": "EPQ", "q_star": round(q, 6), "tc_star": round(tc, 6)}
-
-
-def to_dict(r):
-    return asdict(r)

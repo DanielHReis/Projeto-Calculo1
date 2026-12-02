@@ -59,7 +59,7 @@ pytest -q
 ```bash
 curl -X POST http://localhost:8000/api/optimize \
   -H "Content-Type: application/json" \
-  -d '{"D":153.75,"S":50,"H":2,"eps":0.05}'
+  -d '{"D":153.75,"S":50,"H":2}'
 ```
 
 ## Dataset (dados reais)

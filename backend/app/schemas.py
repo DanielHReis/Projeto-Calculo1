@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from pydantic import BaseModel, Field
 
@@ -9,7 +9,6 @@ class OptimizeRequest(BaseModel):
     D: float = Field(..., gt=0, description="Demanda (unidades/periodo)")
     S: float = Field(..., gt=0, description="Custo de pedido (R$/pedido)")
     H: float = Field(..., gt=0, description="Custo de manutencao (R$/unid./periodo)")
-    eps: float = Field(0.05, ge=0, le=0.5)
     q_atual: Optional[float] = Field(None, gt=0, description="Quantidade atual praticada (opcional)")
 
 
@@ -18,7 +17,6 @@ class ScenarioCreate(BaseModel):
     D: float = Field(..., gt=0)
     S: float = Field(..., gt=0)
     H: float = Field(..., gt=0)
-    params: Optional[Dict[str, Any]] = None
 
 
 class ScenarioOut(BaseModel):

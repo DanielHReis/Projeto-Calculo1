@@ -4,9 +4,8 @@ pydantic==2.9.2
 sqlalchemy==2.0.35
 python-multipart==0.0.9
 sympy==1.13.3
-numpy==2.1.1
 pytest==8.3.3
 httpx==0.27.2
-# geracao do relatorio em docs/generate_report.py
+# geracao do relatorio em docs/generate_report.py (matplotlib instala numpy junto)
 reportlab==4.2.5
 matplotlib==3.9.2

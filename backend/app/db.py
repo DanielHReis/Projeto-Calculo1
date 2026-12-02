@@ -31,7 +31,6 @@ class Scenario(Base):
     D = Column(Float, nullable=False)
     S = Column(Float, nullable=False)
     H = Column(Float, nullable=False)
-    params_json = Column(Text, nullable=True)
     result_json = Column(Text, nullable=True)
     created_at = Column(DateTime, default=utcnow)
 
@@ -40,7 +39,6 @@ class SalesData(Base):
     __tablename__ = "sales_data"
 
     id = Column(Integer, primary_key=True, index=True)
-    scenario_id = Column(Integer, nullable=True)
     period = Column(String(40), nullable=True)
     quantity = Column(Float, nullable=False)
     created_at = Column(DateTime, default=utcnow)

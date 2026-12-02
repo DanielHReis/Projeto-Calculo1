@@ -17,7 +17,7 @@ def test_health():
 
 
 def test_optimize():
-    r = client.post("/api/optimize", json={"D": 1000, "S": 50, "H": 2, "eps": 0.05})
+    r = client.post("/api/optimize", json={"D": 1000, "S": 50, "H": 2})
     assert r.status_code == 200
     data = r.json()
     assert data["q_star"] > 0
