@@ -5,20 +5,26 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceDot, Re
 const API = "/api";
 
 export default function OptimizePage({ onSaved }) {
-  const [D, setD] = useState(1000);
+  const [D, setD] = useState(153.75);
   const [S, setS] = useState(50);
   const [H, setH] = useState(2);
   const [qAtual, setQAtual] = useState("");
   const [name, setName] = useState("Cenario 1");
   const [result, setResult] = useState(null);
+  // parametros usados no calculo (snapshot), para o grafico nao divergir dos inputs
+  const [used, setUsed] = useState(null);
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const optimize = async () => {
     setError("");
+    setSaved(false);
     try {
-      const r = await axios.post(`${API}/optimize`, { D: +D, S: +S, H: +H, eps: 0.05, q_atual: qAtual ? +qAtual : null });
+      const payload = { D: +D, S: +S, H: +H, eps: 0.05, q_atual: qAtual ? +qAtual : null };
+      const r = await axios.post(`${API}/optimize`, payload);
       setResult(r.data);
+      setUsed({ D: payload.D, S: payload.S, H: payload.H });
     } catch (e) {
       setError(e.response?.data?.detail || e.message);
     }
@@ -27,8 +33,11 @@ export default function OptimizePage({ onSaved }) {
   const save = async () => {
     if (!result) return;
     setSaving(true);
+    setError("");
     try {
-      await axios.post(`${API}/scenarios`, { name, D: +D, S: +S, H: +H });
+      // salva com os parametros que produziram o resultado exibido
+      await axios.post(`${API}/scenarios`, { name, D: used.D, S: used.S, H: used.H });
+      setSaved(true);
       onSaved && onSaved();
     } catch (e) {
       setError(e.response?.data?.detail || e.message);
@@ -37,15 +46,22 @@ export default function OptimizePage({ onSaved }) {
     }
   };
 
-  // build chart data around q*
-  const chartData = result
-    ? Array.from({ length: 41 }, (_, i) => {
-        const factor = 0.4 + i * 0.04; // 0.4..2.0
-        const q = result.q_star * factor;
-        const tc = (D / q) * S + (q / 2) * H;
-        return { q: +q.toFixed(2), tc: +tc.toFixed(2) };
-      })
-    : [];
+  // build chart data around q* using the parameters of the current result
+  const chartData =
+    result && used
+      ? Array.from({ length: 41 }, (_, i) => {
+          const factor = 0.4 + i * 0.04; // 0.4..2.0
+          const q = result.q_star * factor;
+          const tc = (used.D / q) * used.S + (q / 2) * used.H;
+          return { q: +q.toFixed(2), tc: +tc.toFixed(2) };
+        })
+      : [];
+
+  // ponto do grafico correspondente a q* (mesmo arredondamento dos dados)
+  const optimalPoint =
+    result && chartData.length
+      ? chartData.find((d) => d.q === +result.q_star.toFixed(2)) || null
+      : null;
 
   return (
     <div>
@@ -100,7 +116,9 @@ export default function OptimizePage({ onSaved }) {
                   <YAxis label={{ value: "TC", angle: -90, position: "insideLeft" }} />
                   <Tooltip />
                   <Line type="monotone" dataKey="tc" stroke="#1e3a8a" dot={false} />
-                  <ReferenceDot x={result.q_star} y={result.tc_star} r={6} fill="#dc2626" />
+                  {optimalPoint && (
+                    <ReferenceDot x={optimalPoint.q} y={optimalPoint.tc} r={6} fill="#dc2626" />
+                  )}
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -174,6 +192,7 @@ export default function OptimizePage({ onSaved }) {
             </div>
             <div style={{ marginTop: 12 }}>
               <button className="btn" onClick={save} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</button>
+              {saved && <span className="success" style={{ marginLeft: 8 }}>Cenario salvo com sucesso.</span>}
             </div>
           </div>
         </>

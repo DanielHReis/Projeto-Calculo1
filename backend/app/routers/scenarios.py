@@ -3,22 +3,20 @@ from __future__ import annotations
 import csv
 import io
 import json
-from typing import List
+import logging
+from typing import List, Optional
 
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 
-from ..db import get_session, Scenario, SalesData, init_db
+from ..db import get_session, Scenario, SalesData
 from ..optimization import optimize, fit_demand, to_dict
 from ..schemas import ScenarioCreate, ScenarioOut, SalesUploadResult
 
+logger = logging.getLogger("eoq.scenarios")
+
 router = APIRouter(prefix="/api", tags=["scenarios"])
-
-
-@router.on_event("startup")
-def _startup():
-    init_db()
 
 
 @router.get("/scenarios", response_model=List[ScenarioOut])
@@ -45,6 +43,7 @@ def create_scenario(payload: ScenarioCreate):
     try:
         res = optimize(payload.D, payload.S, payload.H)
     except ValueError as e:
+        logger.warning("Cenario invalido (%s): D=%s S=%s H=%s", e, payload.D, payload.S, payload.H)
         raise HTTPException(status_code=400, detail=str(e))
     with get_session() as db:
         sc = Scenario(
@@ -58,6 +57,7 @@ def create_scenario(payload: ScenarioCreate):
         db.add(sc)
         db.commit()
         db.refresh(sc)
+        logger.info("Cenario criado id=%s nome=%r q*=%s", sc.id, sc.name, res.q_star)
         return ScenarioOut(
             id=sc.id,
             name=sc.name,
@@ -95,6 +95,7 @@ def delete_scenario(sid: int):
             raise HTTPException(status_code=404, detail="Cenario nao encontrado")
         db.delete(sc)
         db.commit()
+        logger.info("Cenario excluido id=%s", sid)
     return {"deleted": True, "id": sid}
 
 
@@ -128,13 +129,13 @@ def export_scenario(sid: int):
 @router.post("/fit-demand", response_model=SalesUploadResult)
 async def fit_demand_upload(
     file: UploadFile = File(...),
-    scenario_id: int = Form(None),
+    scenario_id: Optional[int] = Form(None),
 ):
     content = await file.read()
     text = content.decode("utf-8", errors="replace")
     reader = csv.DictReader(io.StringIO(text))
-    # accept columns: quantity OR demand OR q
-    quantities = []
+    # aceita colunas: quantity/quantidade/demand/demanda/q (+ period opcional)
+    rows = []
     for row in reader:
         val = None
         for key in ("quantity", "quantidade", "demand", "demanda", "q"):
@@ -142,22 +143,37 @@ async def fit_demand_upload(
                 val = row[key]
                 break
         if val is None:
-            # fallback: last column
-            vals = list(row.values())
-            val = vals[-1] if vals else None
+            # fallback: somente se houver exatamente uma coluna com valor
+            vals = [v for v in row.values() if v not in (None, "")]
+            if len(vals) == 1:
+                val = vals[0]
+            else:
+                logger.warning("Linha ignorada (sem coluna de quantidade): %s", row)
+                continue
         try:
-            quantities.append(float(val))
+            quantity = float(val)
         except (TypeError, ValueError):
+            logger.warning("Linha ignorada (valor nao numerico): %s", row)
             continue
-    if not quantities:
+        period = next(
+            (row[k] for k in ("period", "periodo", "mes", "date", "data") if row.get(k)),
+            None,
+        )
+        rows.append((period, quantity))
+
+    if not rows:
         raise HTTPException(status_code=400, detail="Nenhuma quantidade valida encontrada no CSV")
+
+    quantities = [q for _, q in rows]
     stats = fit_demand(quantities)
-    inserted = 0
     with get_session() as db:
-        for qv in quantities:
-            db.add(SalesData(scenario_id=scenario_id, quantity=qv))
-            inserted += 1
+        for period, quantity in rows:
+            db.add(SalesData(scenario_id=scenario_id, period=period, quantity=quantity))
         db.commit()
+    logger.info(
+        "CSV %r processado: n=%s D_media=%.2f cenarios=%s",
+        file.filename, stats["n"], stats["D_mean"], scenario_id,
+    )
     return SalesUploadResult(
         n=stats["n"],
         D_mean=stats["D_mean"],
@@ -165,5 +181,5 @@ async def fit_demand_upload(
         D_std=stats["D_std"],
         D_min=stats["D_min"],
         D_max=stats["D_max"],
-        inserted=inserted,
+        inserted=len(rows),
     )

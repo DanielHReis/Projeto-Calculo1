@@ -46,7 +46,7 @@ def optimize(D, S, H, eps=0.05, q_atual=None):
     d1 = sp.diff(TC, q)
     d2 = sp.diff(TC, q, 2)
     crit = sp.solve(sp.Eq(d1, 0), q)
-    crit_pos = [c for c in crit if c.is_positive][0] if crit else None
+    crit_pos = next((c for c in crit if c.is_positive), None)
     q_star_sym = crit_pos if crit_pos is not None else sp.sqrt(2 * D * S / H)
     q_star = float(q_star_sym.evalf())
     tc_star = float(TC.subs(q, q_star_sym).evalf())
@@ -102,7 +102,7 @@ def optimize(D, S, H, eps=0.05, q_atual=None):
         f"3. Primeira derivada: TC'(q) = {sp.simplify(d1)}",
         f"4. Ponto critico (TC'=0): q* = {sp.simplify(q_star_sym)}",
         f"5. Segunda derivada: TC''(q) = {sp.simplify(d2)}",
-        f"6. TC''(q*) = {round(d2_val,6)} > 0 -> minimo",
+        f"6. TC''(q*) = {round(d2_val,6)} -> {classification}",
         f"7. Custo minimo TC* = {round(tc_star,4)}",
         "8. Fronteira: TC -> +inf quando q->0+ e q->+inf; minimo global em q*.",
     ]

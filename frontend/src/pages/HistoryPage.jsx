@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 
 const API = "/api";
@@ -7,16 +7,17 @@ export default function HistoryPage({ refresh }) {
   const [items, setItems] = useState([]);
   const [error, setError] = useState("");
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       const r = await axios.get(`${API}/scenarios`);
       setItems(r.data);
+      setError("");
     } catch (e) {
       setError(e.response?.data?.detail || e.message);
     }
-  };
+  }, []);
 
-  useEffect(() => { load(); }, [refresh]);
+  useEffect(() => { load(); }, [load, refresh]);
 
   const remove = async (id) => {
     try {
