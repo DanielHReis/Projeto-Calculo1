@@ -86,18 +86,19 @@ def optimize(D, S, H, q_atual=None):
         {"limite": "q = q*", "TC": round(tc_star, 4), "motivo": "minimo global (TC''>0)"},
     ]
 
+    # sem numeracao no texto: a interface exibe em lista ordenada (<ol>)
     steps = [
-        "1. Funcao objetivo: TC(q) = (D/q)*S + (q/2)*H",
-        "2. Dominio: q > 0",
-        f"3. Primeira derivada: TC'(q) = {sp.simplify(d1)}",
-        f"4. Ponto critico (TC'=0): q* = {sp.simplify(q_star_sym)}",
-        f"5. Segunda derivada: TC''(q) = {sp.simplify(d2)}",
-        f"6. TC''(q*) = {round(d2_val,6)} -> {classification}",
-        f"7. Custo minimo TC* = {round(tc_star,4)}",
-        "8. Fronteira: TC -> +inf quando q->0+ e q->+inf; minimo global em q*.",
+        "Funcao objetivo: TC(q) = (D/q)*S + (q/2)*H",
+        "Dominio: q > 0",
+        f"Primeira derivada: TC'(q) = {sp.simplify(d1)}",
+        f"Ponto critico (TC'=0): q* = {sp.simplify(q_star_sym)}",
+        f"Segunda derivada: TC''(q) = {sp.simplify(d2)}",
+        f"TC''(q*) = {round(d2_val,6)} -> {classification}",
+        f"Custo minimo TC* = {round(tc_star,4)}",
+        "Fronteira: TC -> +inf quando q->0+ e q->+inf; minimo global em q*.",
     ]
     if ganho:
-        steps.append(f"9. Comparacao: q_atual={ganho['q_atual']} -> TC_atual={ganho['tc_atual']}; ganho={ganho['ganho_abs']} ({ganho['ganho_pct']}%).")
+        steps.append(f"Comparacao: q_atual={ganho['q_atual']} -> TC_atual={ganho['tc_atual']}; ganho={ganho['ganho_abs']} ({ganho['ganho_pct']}%).")
 
     return EOQResult(
         D=float(D),

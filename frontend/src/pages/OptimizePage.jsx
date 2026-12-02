@@ -135,9 +135,9 @@ export default function OptimizePage({ onSaved }) {
               {result.steps.map((s, i) => <li key={i}>{s}</li>)}
             </ol>
             <p style={{ fontSize: 13, marginTop: 8 }}>
-              <strong>TC'(q):</strong> <span className="mono">{result.derivative_first}</span><br />
-              <strong>TC''(q):</strong> <span className="mono">{result.derivative_second}</span><br />
-              <strong>Ponto critico:</strong> <span className="mono">{result.critical_point}</span>
+              <strong>TC'(q):</strong> {result.derivative_first}<br />
+              <strong>TC''(q):</strong> {result.derivative_second}<br />
+              <strong>Ponto critico:</strong> {result.critical_point}
             </p>
           </div>
 
